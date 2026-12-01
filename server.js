@@ -8,12 +8,15 @@ app.use(express.json());
 
 // Read data from faculty.json
 const readData = () => {
+    if (!fs.existsSync("./data/faculty.json")) {
+        return [];
+    }
     const data = fs.readFileSync(
         "./data/faculty.json",
         "utf-8"
     );
 
-    return JSON.parse(data);
+    return JSON.parse(data || "[]");
 };
 
 
@@ -25,6 +28,22 @@ const writeData = (data) => {
         "utf-8"
     );
 };
+
+
+// Root route
+app.get("/", (req, res) => {
+    res.status(200).json({
+        message: "Faculty File Persist API is running",
+        endpoints: {
+            listFaculty: "GET /api/v1/faculty",
+            filterByDepartment: "GET /api/v1/faculty?dept=Computer%20Science",
+            getFaculty: "GET /api/v1/faculty/:id",
+            createFaculty: "POST /api/v1/faculty",
+            updateFaculty: "PUT /api/v1/faculty/:id",
+            deleteFaculty: "DELETE /api/v1/faculty/:id"
+        }
+    });
+});
 
 
 // ==============================
@@ -58,12 +77,21 @@ app.post("/api/v1/faculty", (req, res) => {
 });
 
 
-// 2. READ ALL FACULTY MEMBERS
+// 2. READ ALL FACULTY MEMBERS (supports optional ?dept= query)
 // GET http://localhost:8000/api/v1/faculty
+// GET http://localhost:8000/api/v1/faculty?dept=CSE
 
 app.get("/api/v1/faculty", (req, res) => {
 
-    const allFaculty = readData();
+    let allFaculty = readData();
+
+    const dept = req.query.dept;
+
+    if (dept) {
+        allFaculty = allFaculty.filter(
+            (f) => f.dept === dept || f.department === dept
+        );
+    }
 
     res.status(200).json({
         message: "Faculty members retrieved successfully",
@@ -99,30 +127,6 @@ app.get("/api/v1/faculty/:id", (req, res) => {
         });
 
     }
-});
-
-
-// 4. READ FACULTY MEMBERS BY DEPARTMENT
-// GET http://localhost:8000/api/v1/faculty?dept=CSE
-
-app.get("/api/v1/faculty", (req, res) => {
-
-    let allFaculty = readData();
-
-    const dept = req.query.dept;
-
-    if (dept) {
-
-        allFaculty = allFaculty.filter(
-            (f) => f.dept === dept
-        );
-
-    }
-
-    res.status(200).json({
-        message: "Faculty members retrieved successfully",
-        data: allFaculty
-    });
 });
 
 
